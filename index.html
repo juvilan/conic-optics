@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>이차곡선의 광학적 성질 탐구</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --parabola-color: #16a34a;
+      --ellipse-color: #9333ea;
+      --hyperbola-color: #dc2626;
+      --focus-color: #f59e0b;
+      --ray-in-color: #60a5fa;
+      --ray-out-color: #f97316;
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface2: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #475569;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    header p {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 10px 4px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active-parabola { color: var(--parabola-color); border-bottom-color: var(--parabola-color); }
+    .tab-btn.active-ellipse { color: var(--ellipse-color); border-bottom-color: var(--ellipse-color); }
+    .tab-btn.active-hyperbola { color: var(--hyperbola-color); border-bottom-color: var(--hyperbola-color); }
+
+    .tab-content { display: none; flex: 1; flex-direction: column; }
+    .tab-content.active { display: flex; }
+
+    /* Canvas area */
+    .canvas-wrap {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: var(--bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      cursor: crosshair;
+    }
+
+    /* Controls panel */
+    .controls {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .control-row:last-child { margin-bottom: 0; }
+
+    .control-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      min-width: 80px;
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      accent-color: var(--primary);
+      height: 4px;
+    }
+
+    .control-value {
+      font-size: 0.8rem;
+      font-weight: 700;
+      min-width: 32px;
+      text-align: right;
+      color: var(--text);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface2);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn:hover { background: var(--border); }
+    .btn.active { background: var(--primary); border-color: var(--primary); }
+
+    /* Info box */
+    .info-box {
+      background: var(--surface2);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      line-height: 1.5;
+    }
+
+    .info-box .title {
+      font-weight: 700;
+      font-size: 0.85rem;
+      margin-bottom: 4px;
+    }
+
+    .info-parabola { border-left: 3px solid var(--parabola-color); }
+    .info-parabola .title { color: var(--parabola-color); }
+    .info-ellipse { border-left: 3px solid var(--ellipse-color); }
+    .info-ellipse .title { color: var(--ellipse-color); }
+    .info-hyperbola { border-left: 3px solid var(--hyperbola-color); }
+    .info-hyperbola .title { color: var(--hyperbola-color); }
+
+    .discover {
+      margin-top: 6px;
+      padding: 6px 10px;
+      background: rgba(245,158,11,0.12);
+      border-radius: 4px;
+      color: #fbbf24;
+      font-size: 0.75rem;
+    }
+
+    .discover::before { content: '🔍 탐구: '; font-weight: 700; }
+
+    @media (min-width: 768px) {
+      .tab-btn { font-size: 0.95rem; padding: 12px 8px; }
+      header h1 { font-size: 1.3rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>이차곡선의 광학적 성질 탐구</h1>
+  <p>캔버스를 클릭하여 반사 광선을 확인하세요</p>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active-parabola" onclick="switchTab('parabola')">포물선</button>
+  <button class="tab-btn" onclick="switchTab('ellipse')">타원</button>
+  <button class="tab-btn" onclick="switchTab('hyperbola')">쌍곡선</button>
+</div>
+
+<!-- 포물선 탭 -->
+<div id="tab-parabola" class="tab-content active">
+  <div class="canvas-wrap">
+    <canvas id="canvas-parabola"></canvas>
+  </div>
+  <div class="controls">
+    <div class="control-row">
+      <span class="control-label">초점거리 p</span>
+      <input type="range" id="p-slider" min="0.5" max="3" step="0.1" value="1.5">
+      <span class="control-value" id="p-value">1.5</span>
+    </div>
+    <div class="control-row">
+      <span class="control-label">광선 수</span>
+      <input type="range" id="rays-p" min="1" max="12" step="1" value="7">
+      <span class="control-value" id="rays-p-value">7</span>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="anim-p-btn" onclick="toggleAnim('p')">▶ 애니메이션</button>
+      <button class="btn" id="mode-p-btn" onclick="toggleModeP()">↔ 방향 전환</button>
+    </div>
+    <div class="info-box info-parabola">
+      <div class="title">포물선의 광학적 성질</div>
+      준선에 평행하게 들어온 빛은 포물선에서 반사되어 모두 <strong>초점 F</strong>를 지난다.<br>
+      또한, 초점에서 나온 빛은 준선에 평행하게 반사된다.
+      <div class="discover">준선과 평행한 광선들이 반사 후 어디로 모이는지 관찰하라. 초점에서 출발한 빛은 어떻게 될까?</div>
+    </div>
+  </div>
+</div>
+
+<!-- 타원 탭 -->
+<div id="tab-ellipse" class="tab-content">
+  <div class="canvas-wrap">
+    <canvas id="canvas-ellipse"></canvas>
+  </div>
+  <div class="controls">
+    <div class="control-row">
+      <span class="control-label">장반축 a</span>
+      <input type="range" id="a-slider" min="2" max="5" step="0.1" value="3.5">
+      <span class="control-value" id="a-value">3.5</span>
+    </div>
+    <div class="control-row">
+      <span class="control-label">단반축 b</span>
+      <input type="range" id="b-slider" min="0.5" max="4" step="0.1" value="2">
+      <span class="control-value" id="b-value">2.0</span>
+    </div>
+    <div class="control-row">
+      <span class="control-label">광선 수</span>
+      <input type="range" id="rays-e" min="1" max="16" step="1" value="8">
+      <span class="control-value" id="rays-e-value">8</span>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="anim-e-btn" onclick="toggleAnim('e')">▶ 애니메이션</button>
+    </div>
+    <div class="info-box info-ellipse">
+      <div class="title">타원의 광학적 성질</div>
+      한 초점 F₁에서 출발한 빛은 타원에서 반사되어 반드시 다른 초점 <strong>F₂</strong>를 지난다.
+      <div class="discover">F₁에서 출발한 모든 광선이 반사 후 어디를 지나는지 확인하라. a, b 값을 바꾸면 달라지는가?</div>
+    </div>
+  </div>
+</div>
+
+<!-- 쌍곡선 탭 -->
+<div id="tab-hyperbola" class="tab-content">
+  <div class="canvas-wrap">
+    <canvas id="canvas-hyperbola"></canvas>
+  </div>
+  <div class="controls">
+    <div class="control-row">
+      <span class="control-label">a 값</span>
+      <input type="range" id="ha-slider" min="0.5" max="4" step="0.1" value="2">
+      <span class="control-value" id="ha-value">2.0</span>
+    </div>
+    <div class="control-row">
+      <span class="control-label">b 값</span>
+      <input type="range" id="hb-slider" min="0.5" max="4" step="0.1" value="1.5">
+      <span class="control-value" id="hb-value">1.5</span>
+    </div>
+    <div class="control-row">
+      <span class="control-label">광선 수</span>
+      <input type="range" id="rays-h" min="1" max="12" step="1" value="6">
+      <span class="control-value" id="rays-h-value">6</span>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="anim-h-btn" onclick="toggleAnim('h')">▶ 애니메이션</button>
+    </div>
+    <div class="info-box info-hyperbola">
+      <div class="title">쌍곡선의 광학적 성질</div>
+      한 초점 F₁을 향해 들어온 빛은 쌍곡선에서 반사되어 다른 초점 <strong>F₂</strong>에서 나온 것처럼 퍼진다.
+      <div class="discover">F₁ 방향으로 향하는 광선이 반사 후 어느 방향으로 퍼지는지 확인하라. 반사광선을 연장하면 어디서 만나는가?</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+//  UTILS
+// ─────────────────────────────────────────────
+function dot(a, b) { return a[0]*b[0] + a[1]*b[1]; }
+function norm(v) { const l = Math.hypot(v[0], v[1]); return [v[0]/l, v[1]/l]; }
+function reflect(d, n) {
+  // d: incoming direction, n: unit normal
+  const dn = 2 * dot(d, n);
+  return [d[0] - dn*n[0], d[1] - dn*n[1]];
+}
+function lerp(a, b, t) { return a + (b-a)*t; }
+
+// ─────────────────────────────────────────────
+//  STATE
+// ─────────────────────────────────────────────
+const state = {
+  current: 'parabola',
+  p: { anim: false, animT: 0, reversed: false },
+  e: { anim: false, animT: 0 },
+  h: { anim: false, animT: 0 },
+};
+
+let rafId = null;
+
+// ─────────────────────────────────────────────
+//  TAB SWITCH
+// ─────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach((btn, i) => {
+    const names = ['parabola','ellipse','hyperbola'];
+    btn.className = 'tab-btn';
+    if (names[i] === name) btn.classList.add('active-' + name);
+  });
+  document.getElementById('tab-' + name).classList.add('active');
+  state.current = name;
+  resizeAll();
+}
+
+// ─────────────────────────────────────────────
+//  CANVAS SIZING
+// ─────────────────────────────────────────────
+function resizeCanvas(canvas) {
+  const wrap = canvas.parentElement;
+  const dpr = window.devicePixelRatio || 1;
+  const w = wrap.clientWidth;
+  const h = wrap.clientHeight;
+  if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+  }
+  return { w, h };
+}
+
+function resizeAll() {
+  ['parabola','ellipse','hyperbola'].forEach(name => {
+    const canvas = document.getElementById('canvas-' + name);
+    resizeCanvas(canvas);
+  });
+  drawAll();
+}
+
+// ─────────────────────────────────────────────
+//  DRAWING HELPERS
+// ─────────────────────────────────────────────
+function clearCanvas(ctx, w, h) {
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 0, w, h);
+}
+
+function drawAxes(ctx, ox, oy, w, h, unit) {
+  ctx.save();
+  ctx.strokeStyle = '#334155';
+  ctx.lineWidth = 1;
+  // grid
+  ctx.setLineDash([4, 6]);
+  const step = unit;
+  for (let x = ox % step; x < w; x += step) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+  }
+  for (let y = oy % step; y < h; y += step) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(0, oy); ctx.lineTo(w, oy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(ox, 0); ctx.lineTo(ox, h); ctx.stroke();
+  ctx.restore();
+}
+
+function drawFocus(ctx, sx, sy, label, color) {
+  ctx.save();
+  ctx.fillStyle = color || '#f59e0b';
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(sx, sy, 7, 0, Math.PI*2);
+  ctx.fill();
+  ctx.stroke();
+  if (label) {
+    ctx.fillStyle = color || '#f59e0b';
+    ctx.font = 'bold 13px serif';
+    ctx.fillText(label, sx + 10, sy - 8);
+  }
+  ctx.restore();
+}
+
+function drawArrow(ctx, x1, y1, x2, y2, color, dash) {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2;
+  if (dash) ctx.setLineDash(dash);
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+  // arrowhead
+  const angle = Math.atan2(y2 - y1, x2 - x1);
+  const len = 8;
+  ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - len*Math.cos(angle-0.4), y2 - len*Math.sin(angle-0.4));
+  ctx.lineTo(x2 - len*Math.cos(angle+0.4), y2 - len*Math.sin(angle+0.4));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function label(ctx, text, x, y, color, size) {
+  ctx.save();
+  ctx.font = (size || 12) + 'px serif';
+  ctx.fillStyle = color || '#94a3b8';
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+// ─────────────────────────────────────────────
+//  PARABOLA
+// ─────────────────────────────────────────────
+function drawParabola() {
+  const canvas = document.getElementById('canvas-parabola');
+  const { w, h } = resizeCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  clearCanvas(ctx, w, h);
+
+  const p = parseFloat(document.getElementById('p-slider').value);
+  const nRays = parseInt(document.getElementById('rays-p').value);
+  const reversed = state.p.reversed;
+  const animT = state.p.animT;
+
+  const unit = Math.min(w, h) / 9;
+  const ox = w * 0.42;
+  const oy = h * 0.5;
+
+  drawAxes(ctx, ox, oy, w, h, unit);
+
+  const pu = p * unit;
+
+  // Directrix
+  ctx.save();
+  ctx.strokeStyle = '#f472b6';
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([6,4]);
+  ctx.beginPath();
+  ctx.moveTo(ox - pu, 0);
+  ctx.lineTo(ox - pu, h);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+  label(ctx, '준선', ox - pu + 4, 16, '#f472b6', 12);
+
+  // Parabola curve y²=4px → x = y²/(4p)
+  ctx.save();
+  ctx.strokeStyle = '#16a34a';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  const maxY = h * 0.95;
+  for (let py = -maxY; py <= maxY; py += 2) {
+    const ry = (py) / unit;
+    const rx = (ry * ry) / (4 * p);
+    const sx = ox + rx * unit;
+    const sy = oy + py;
+    if (py === -maxY) ctx.moveTo(sx, sy);
+    else ctx.lineTo(sx, sy);
+  }
+  ctx.stroke();
+  ctx.restore();
+
+  // Focus
+  const fsx = ox + pu;
+  const fsy = oy;
+  drawFocus(ctx, fsx, fsy, 'F', '#f59e0b');
+
+  // Rays
+  const yRanges = [];
+  for (let i = 0; i < nRays; i++) {
+    const frac = (i + 1) / (nRays + 1);
+    const ry = lerp(-2.5, 2.5, frac) * unit; // pixel offset from center
+    yRanges.push(ry);
+  }
+
+  if (!reversed) {
+    // Incoming rays: from left, parallel to axis → reflect through focus
+    yRanges.forEach(ryPx => {
+      const ry = ryPx / unit; // math coords
+      if (Math.abs(ry) < 0.05) return;
+      const rx = (ry * ry) / (4 * p);
+      const hx = ox + rx * unit;
+      const hy = oy + ryPx;
+
+      // Incoming ray: from left edge to hit point
+      const inStart = [0, hy];
+      const inEnd = [hx, hy];
+      drawArrow(ctx, inStart[0], inStart[1], inEnd[0], inEnd[1], '#60a5fa');
+
+      // Normal at (rx, ry) on y²=4px: F(x,y)=y²-4px, ∇F=(-4p, 2ry)
+      // outward normal points rightward (away from directrix)
+      const nVec = norm([4*p, -2*ry]); // outward
+      const dIn = norm([1, 0]); // incoming direction
+      const dRef = reflect(dIn, nVec);
+
+      // Draw reflected ray: from hit point toward focus (always)
+      const len = Math.max(w, h);
+      const rx2 = hx + dRef[0] * len;
+      const ry2 = hy + dRef[1] * len;
+      drawArrow(ctx, hx, hy, rx2, ry2, '#f97316');
+    });
+    label(ctx, '입사광 (준선에 평행)', 10, h - 30, '#60a5fa', 11);
+    label(ctx, '반사광 → F 통과', 10, h - 14, '#f97316', 11);
+  } else {
+    // Reversed: rays from focus, reflect to become parallel
+    yRanges.forEach(ryPx => {
+      const ry = ryPx / unit;
+      if (Math.abs(ry) < 0.05) return;
+      const rx = (ry * ry) / (4 * p);
+      const hx = ox + rx * unit;
+      const hy = oy + ryPx;
+
+      // Incoming ray from focus to hit point
+      drawArrow(ctx, fsx, fsy, hx, hy, '#f59e0b');
+
+      // Normal
+      const nVec = norm([4*p, -2*ry]);
+      const dIn = norm([hx - fsx, hy - fsy]);
+      const dRef = reflect(dIn, nVec);
+
+      // Draw reflected ray going right (parallel)
+      const rx2 = hx + dRef[0] * w;
+      const ry2 = hy + dRef[1] * w;
+      drawArrow(ctx, hx, hy, rx2, ry2, '#a78bfa');
+    });
+    label(ctx, '입사광: F에서 출발', 10, h - 30, '#f59e0b', 11);
+    label(ctx, '반사광 → 준선에 평행', 10, h - 14, '#a78bfa', 11);
+  }
+
+  // animation marker
+  if (state.p.anim) {
+    const ry = Math.sin(animT) * 2.2;
+    const rx = (ry * ry) / (4 * p);
+    const hx = ox + rx * unit;
+    const hy = oy + ry * unit;
+    ctx.save();
+    ctx.fillStyle = '#fff';
+    ctx.strokeStyle = '#60a5fa';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(hx, hy, 5, 0, Math.PI*2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Labels
+  label(ctx, 'y²=4px', ox + 10, 20, '#16a34a', 14);
+}
+
+// ─────────────────────────────────────────────
+//  ELLIPSE
+// ─────────────────────────────────────────────
+function drawEllipse() {
+  const canvas = document.getElementById('canvas-ellipse');
+  const { w, h } = resizeCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  clearCanvas(ctx, w, h);
+
+  let a = parseFloat(document.getElementById('a-slider').value);
+  let b = parseFloat(document.getElementById('b-slider').value);
+  // Ensure a > b
+  if (b >= a) b = a - 0.1;
+  const c = Math.sqrt(Math.max(0, a*a - b*b));
+
+  const unit = Math.min(w, h) / (2*(a + 1));
+  const ox = w / 2;
+  const oy = h / 2;
+
+  drawAxes(ctx, ox, oy, w, h, unit);
+
+  // Ellipse
+  ctx.save();
+  ctx.strokeStyle = '#9333ea';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.ellipse(ox, oy, a*unit, b*unit, 0, 0, Math.PI*2);
+  ctx.stroke();
+  ctx.restore();
+
+  const nRays = parseInt(document.getElementById('rays-e').value);
+  const f1x = ox - c*unit;
+  const f1y = oy;
+  const f2x = ox + c*unit;
+  const f2y = oy;
+
+  drawFocus(ctx, f1x, f1y, 'F₁', '#f59e0b');
+  drawFocus(ctx, f2x, f2y, 'F₂', '#fb923c');
+
+  // Rays from F1
+  for (let i = 0; i < nRays; i++) {
+    const angle = (i / nRays) * Math.PI * 2;
+    // Find intersection with ellipse
+    const dx = Math.cos(angle);
+    const dy = Math.sin(angle);
+
+    // Ray from F1: (F1x + t*dx, F1y + t*dy)
+    // Ellipse: ((x-ox)/a)² + ((y-oy)/b)² = 1
+    // ((F1x - ox + t*dx)/a)² + ((F1y - oy + t*dy)/b)² = 1
+    const ex = (f1x - ox) / (a*unit);
+    const ey = (f1y - oy) / (b*unit);
+    const dxa = dx / (a*unit);
+    const dya = dy / (b*unit);
+    const A = dxa*dxa + dya*dya;
+    const B = 2*(ex*dxa + ey*dya);
+    const C = ex*ex + ey*ey - 1;
+    const disc = B*B - 4*A*C;
+    if (disc < 0) continue;
+    const t1 = (-B + Math.sqrt(disc))/(2*A);
+    const t2 = (-B - Math.sqrt(disc))/(2*A);
+    const t = Math.max(t1, t2);
+    if (t <= 0) continue;
+
+    const hx = f1x + dx*t;
+    const hy = f1y + dy*t;
+
+    drawArrow(ctx, f1x, f1y, hx, hy, '#60a5fa');
+
+    // Normal at (hx, hy) on ellipse: ∇((x-ox)²/a² + (y-oy)²/b²) = (2(x-ox)/a², 2(y-oy)/b²)
+    const nx = (hx - ox) / (a*a*unit*unit);
+    const ny = (hy - oy) / (b*b*unit*unit);
+    const nVec = norm([nx, ny]);
+    const dIn = norm([dx, dy]);
+    const dRef = reflect(dIn, nVec);
+
+    // Reflected ray toward F2
+    const len = Math.max(w, h) * 2;
+    const rx2 = hx + dRef[0]*len;
+    const ry2 = hy + dRef[1]*len;
+    drawArrow(ctx, hx, hy, rx2, ry2, '#f97316');
+  }
+
+  label(ctx, `x²/a² + y²/b² = 1   a=${a.toFixed(1)}, b=${b.toFixed(1)}, c=${c.toFixed(2)}`, 10, 20, '#9333ea', 12);
+  label(ctx, '입사광: F₁에서 출발', 10, h-30, '#60a5fa', 11);
+  label(ctx, '반사광 → F₂ 통과', 10, h-14, '#f97316', 11);
+}
+
+// ─────────────────────────────────────────────
+//  HYPERBOLA
+// ─────────────────────────────────────────────
+function drawHyperbola() {
+  const canvas = document.getElementById('canvas-hyperbola');
+  const { w, h } = resizeCanvas(canvas);
+  const ctx = canvas.getContext('2d');
+  clearCanvas(ctx, w, h);
+
+  const a = parseFloat(document.getElementById('ha-slider').value);
+  const b = parseFloat(document.getElementById('hb-slider').value);
+  const c = Math.sqrt(a*a + b*b);
+
+  const unit = Math.min(w, h) / (2*(c + 1.5));
+  const ox = w / 2;
+  const oy = h / 2;
+
+  drawAxes(ctx, ox, oy, w, h, unit);
+
+  // Asymptotes
+  ctx.save();
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4,4]);
+  const asy = b/a;
+  const ext = Math.max(w, h);
+  ctx.beginPath();
+  ctx.moveTo(ox - ext, oy - asy*ext); ctx.lineTo(ox + ext, oy + asy*ext); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(ox - ext, oy + asy*ext); ctx.lineTo(ox + ext, oy - asy*ext); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+  label(ctx, '점근선', ox + 4, oy - asy*unit*(c+1) - 6, '#64748b', 10);
+
+  // Hyperbola x²/a² - y²/b² = 1
+  // Right branch: x = a*cosh(t), y = b*sinh(t)
+  // Left branch: x = -a*cosh(t), y = b*sinh(t)
+  const drawBranch = (sign) => {
+    ctx.save();
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    let started = false;
+    for (let ti = -300; ti <= 300; ti++) {
+      const t = ti / 60;
+      const rx = sign * a * Math.cosh(t);
+      const ry = b * Math.sinh(t);
+      const sx = ox + rx*unit;
+      const sy = oy + ry*unit;
+      if (sx < -20 || sx > w+20 || sy < -20 || sy > h+20) { started = false; continue; }
+      if (!started) { ctx.moveTo(sx, sy); started = true; }
+      else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+    ctx.restore();
+  };
+  drawBranch(1);
+  drawBranch(-1);
+
+  const nRays = parseInt(document.getElementById('rays-h').value);
+  const f1x = ox - c*unit;
+  const f1y = oy;
+  const f2x = ox + c*unit;
+  const f2y = oy;
+
+  drawFocus(ctx, f1x, f1y, 'F₁', '#60a5fa');
+  drawFocus(ctx, f2x, f2y, 'F₂', '#f59e0b');
+
+  // Rays aimed at F1, hitting right branch, reflecting as if from F2
+  for (let i = 0; i < nRays; i++) {
+    const angle = lerp(-0.8, 0.8, (i+0.5)/(nRays));
+    // We shoot rays toward F1 from the LEFT (from outside left branch)
+    // Ray direction toward F1
+    const srcX = f1x - Math.max(w, h)*1.5;
+    const srcY = f1y + Math.tan(angle) * Math.max(w, h)*1.5;
+
+    const dx = f1x - srcX;
+    const dy = f1y - srcY;
+    const dNorm = norm([dx, dy]);
+
+    // Find intersection with right branch of hyperbola
+    // Ray: (srcX + t*dNorm[0], srcY + t*dNorm[1])
+    // ((x-ox)/a)² - ((y-oy)/b)² = 1
+    // Parametric: xr = (srcX + t*dNorm[0] - ox)/(a*unit), yr = (srcY + t*dNorm[1] - oy)/(b*unit)
+    // xr² - yr² = 1
+    const exr = (srcX - ox)/(a*unit);
+    const eyr = (srcY - oy)/(b*unit);
+    const dxr = dNorm[0]/(a*unit);
+    const dyr = dNorm[1]/(b*unit);
+    const A = dxr*dxr - dyr*dyr;
+    const B = 2*(exr*dxr - eyr*dyr);
+    const C = exr*exr - eyr*eyr - 1;
+    const disc = B*B - 4*A*C;
+    if (disc < 0 || Math.abs(A) < 1e-10) continue;
+
+    const t1 = (-B + Math.sqrt(disc))/(2*A);
+    const t2 = (-B - Math.sqrt(disc))/(2*A);
+
+    // Pick the positive t that hits the right branch (x > 0 relative to center)
+    let t = null;
+    [t1, t2].forEach(ti => {
+      if (ti > 0.1) {
+        const hx_ = srcX + ti*dNorm[0];
+        if (hx_ > ox) t = ti; // right branch
+      }
+    });
+    if (t === null) continue;
+
+    const hx = srcX + t*dNorm[0];
+    const hy = srcY + t*dNorm[1];
+
+    // Draw incoming ray (from left, aimed at F1)
+    drawArrow(ctx, srcX + dNorm[0]*Math.max(w,h)*0.1, srcY + dNorm[1]*Math.max(w,h)*0.1, hx, hy, '#60a5fa');
+
+    // Normal at (hx, hy) on x²/a² - y²/b² = 1
+    // ∇F = (2x/a², -2y/b²) → (x/a², -y/b²)
+    const nx = (hx - ox)/(a*a*unit*unit);
+    const ny = -(hy - oy)/(b*b*unit*unit);
+    const nVec = norm([nx, ny]);
+
+    const dRef = reflect(dNorm, nVec);
+
+    // Draw reflected ray (extends to edge of canvas)
+    const len = Math.max(w, h) * 3;
+    const rx2 = hx + dRef[0]*len;
+    const ry2 = hy + dRef[1]*len;
+    drawArrow(ctx, hx, hy, rx2, ry2, '#f97316');
+
+    // Draw dashed extension back toward F2
+    ctx.save();
+    ctx.strokeStyle = '#f97316';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4,4]);
+    ctx.globalAlpha = 0.4;
+    ctx.beginPath();
+    ctx.moveTo(hx, hy);
+    ctx.lineTo(hx - dRef[0]*len, hy - dRef[1]*len);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  label(ctx, `x²/a² − y²/b² = 1   a=${a.toFixed(1)}, b=${b.toFixed(1)}, c=${c.toFixed(2)}`, 10, 20, '#dc2626', 12);
+  label(ctx, '입사광 → F₁ 방향', 10, h-30, '#60a5fa', 11);
+  label(ctx, '반사광 → F₂에서 나온 것처럼 퍼짐', 10, h-14, '#f97316', 11);
+}
+
+// ─────────────────────────────────────────────
+//  ANIMATION
+// ─────────────────────────────────────────────
+function toggleAnim(type) {
+  const key = type === 'p' ? 'p' : type === 'e' ? 'e' : 'h';
+  const btn = document.getElementById('anim-' + type + '-btn');
+  state[key].anim = !state[key].anim;
+  btn.textContent = state[key].anim ? '⏸ 일시정지' : '▶ 애니메이션';
+  btn.classList.toggle('active', state[key].anim);
+  if (state[key].anim) startLoop();
+}
+
+function toggleModeP() {
+  state.p.reversed = !state.p.reversed;
+  const btn = document.getElementById('mode-p-btn');
+  btn.textContent = state.p.reversed ? '↔ 정방향 (준선→F)' : '↔ 역방향 (F→준선)';
+  drawAll();
+}
+
+function startLoop() {
+  if (rafId) return;
+  function loop() {
+    const anyAnim = state.p.anim || state.e.anim || state.h.anim;
+    if (!anyAnim) { rafId = null; return; }
+    state.p.animT += 0.02;
+    state.e.animT += 0.015;
+    state.h.animT += 0.015;
+    drawAll();
+    rafId = requestAnimationFrame(loop);
+  }
+  rafId = requestAnimationFrame(loop);
+}
+
+// ─────────────────────────────────────────────
+//  DRAW ALL
+// ─────────────────────────────────────────────
+function drawAll() {
+  drawParabola();
+  drawEllipse();
+  drawHyperbola();
+}
+
+// ─────────────────────────────────────────────
+//  SLIDER EVENTS
+// ─────────────────────────────────────────────
+function bindSlider(id, displayId, fixed, cb) {
+  const el = document.getElementById(id);
+  const disp = document.getElementById(displayId);
+  el.addEventListener('input', () => {
+    disp.textContent = parseFloat(el.value).toFixed(fixed);
+    cb();
+  });
+}
+
+bindSlider('p-slider', 'p-value', 1, drawParabola);
+bindSlider('rays-p', 'rays-p-value', 0, drawParabola);
+bindSlider('a-slider', 'a-value', 1, () => {
+  // Clamp b
+  const a = parseFloat(document.getElementById('a-slider').value);
+  const bEl = document.getElementById('b-slider');
+  bEl.max = (a - 0.1).toFixed(1);
+  if (parseFloat(bEl.value) >= a) bEl.value = (a - 0.1).toFixed(1);
+  document.getElementById('b-value').textContent = parseFloat(bEl.value).toFixed(1);
+  drawEllipse();
+});
+bindSlider('b-slider', 'b-value', 1, drawEllipse);
+bindSlider('rays-e', 'rays-e-value', 0, drawEllipse);
+bindSlider('ha-slider', 'ha-value', 1, drawHyperbola);
+bindSlider('hb-slider', 'hb-value', 1, drawHyperbola);
+bindSlider('rays-h', 'rays-h-value', 0, drawHyperbola);
+
+// ─────────────────────────────────────────────
+//  RESIZE
+// ─────────────────────────────────────────────
+let resizeTimer = null;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(resizeAll, 100);
+});
+
+// ─────────────────────────────────────────────
+//  INIT
+// ─────────────────────────────────────────────
+window.addEventListener('load', () => {
+  // Set canvas heights
+  document.querySelectorAll('.canvas-wrap').forEach(el => {
+    el.style.height = Math.max(200, window.innerHeight * 0.45) + 'px';
+  });
+  resizeAll();
+});
+</script>
+</body>
+</html>
